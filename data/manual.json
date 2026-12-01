@@ -18,5 +18,13 @@
     "9K": null,
     "AG 925": null
   },
-  "fidso_bijoux_date": null
+  "fidso_bijoux_date": null,
+  "godot_agence_bordeaux": {
+    "_aide": "Écart appliqué en agence par rapport aux prix affichés en ligne, en pourcentage, dans le sens défavorable au client. Relevé en agence.",
+    "date": "2026-12-01",
+    "pieces_or_ecart_pct": 4,
+    "tmp_vente_pct": 11.5,
+    "exemple_napoleon_en_ligne_vente": 615,
+    "exemple_napoleon_en_ligne_achat": 673
+  }
 }
