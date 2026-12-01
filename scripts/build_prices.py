@@ -435,6 +435,8 @@ def main():
         "bijoux": {"godot": data.get("godot_bijoux"),
                    "fidso": fb or None, "fidso_calcule": calcule,
                    "fidso_date": manual.get("fidso_bijoux_date")},
+        "godot_bordeaux_pieces_pct": (manual.get("godot_agence_bordeaux") or {}).get("pieces_or_ecart_pct"),
+        "godot_bordeaux_date": (manual.get("godot_agence_bordeaux") or {}).get("date"),
     }
     out["sources"] = etats
 
