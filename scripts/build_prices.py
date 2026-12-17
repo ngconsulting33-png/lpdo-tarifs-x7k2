@@ -104,6 +104,34 @@ FIDSO = {
     "Lingotin 1 oz": ("lingots-argent", "lingotin-1-oz-fidji"),
 }
 
+# ligne LPDO (or) -> page produit Fidso Arcachon
+FIDSO_OR = {
+    "Napoléon 20 Frs": ("pieces-or", "20-francs-napoleon"),
+    "Demi-Napoléon": ("pieces-or", "10-francs-napoleon"),
+    "Croix Suisse 20 Frs": ("pieces-or", "20-francs-suisse"),
+    "50 Pesos": ("pieces-or", "50-pesos-mexicain"),
+    "US 20$": ("pieces-or", "20-dollars-us"),
+    "Souverain": ("pieces-or", "souverain-georges-v"),
+    "Krugerrand": ("pieces-or", "krugerrand-1-oz"),
+    "Union Latine": ("pieces-or", "20-francs-union-latine"),
+    "Maple Leaf": ("pieces-or", "maple-leaf-1-oz"),
+    "American Eagle": ("pieces-or", "american-eagle-1-oz"),
+    "Philarmonique": ("pieces-or", "philharmonique-1-oz"),
+    "Britannia": ("pieces-or", "britannia-1-oz"),
+    "Panda": ("pieces-or", "panda-30-g"),
+    "American Buffalo": ("pieces-or", "american-buffalo-1-oz"),
+    "Nugget": ("pieces-or", "kangourou-1-oz"),
+    "Lingot 1kg": ("lingots-or", "lingot-1-kg"),
+    "Lingotin de 500 G": ("lingots-or", "lingotin-500-g"),
+    "Lingotin de 250 G": ("lingots-or", "lingotin-250-g"),
+    "Lingotin de 100 G": ("lingots-or", "lingotin-100-g"),
+    "Lingotin de 50 G": ("lingots-or", "lingotin-50-g"),
+    "Lingotin 1 Oz": ("lingots-or", "lingotin-1-oz"),
+    "Lingotin de 20 G": ("lingots-or", "lingotin-20-g"),
+    "Lingotin de 10 G": ("lingots-or", "lingotin-10-g"),
+    "Lingotin 5 G": ("lingots-or", "lingotin-5-g"),
+}
+
 # Données d'exemple (relevées le 20/11/2026) pour l'essai --demo
 DEMO = {
     "spot": {"or_kg": 103339.0, "ag_kg": 1240.0, "var_or_kg": {"eur": -9375.45, "pct": -8.29}, "var_ag_kg": {"eur": 21.5, "pct": 1.76}, "heure": "20 novembre 2026, 08:18 (GMT)"},
@@ -129,6 +157,8 @@ DEMO = {
                  "Lingot 1Kg Or": (107325.00, 103116.00), "Lingot 500g Or": (54031.00, 51689.50),
                  "Lingot 250g Or": (27094.50, 25779.00), "Lingotin 1 Once Or": (3404.00, 3141.50)},
     "fidso": {"50 Fr Hercule": 24.78},
+    "fidso_or": {"Napoléon 20 Frs": (590.48, 718.85), "Maple Leaf": (3195.43, 3762.36),
+                 "Lingot 1kg": (103289.29, 117098.02)},
 }
 
 
@@ -153,7 +183,8 @@ def lire_sources(demo, manual):
     if demo:
         data.update(spot=DEMO["spot"], goldfr=DEMO["goldfr"], godot_or={S.norm(k): {"achat": v[0], "vente": v[1]} for k, v in DEMO["godot_or"].items()}, godot_argent={
             S.norm(k): {"achat": v[0], "vente": v[1]} for k, v in DEMO["godot_argent"].items()},
-            godot_bijoux=DEMO["godot_bijoux"], fidso={k: {"vendre_ht": v} for k, v in DEMO["fidso"].items()})
+            godot_bijoux=DEMO["godot_bijoux"], fidso={k: {"vendre_ht": v} for k, v in DEMO["fidso"].items()},
+            fidso_or={k: {"vendre_ht": v[0], "acheter_ttc": v[1]} for k, v in DEMO["fidso_or"].items()})
         etat("demo", True, "Données d'exemple (mode --demo)")
         return data, etats
 
@@ -263,6 +294,21 @@ def lire_sources(demo, manual):
                 pass
         data["fidso"] = fid
         etat("fidso_pieces", ok_n > 0, f"{ok_n}/{len(FIDSO)} fiches lues")
+
+        # --- Fidso Arcachon : pièces et lingots or (même format de fiche)
+        fo, rate = {}, []
+        for nom, (cat, slug) in FIDSO_OR.items():
+            try:
+                _, texte = nav.page(S.URL_FIDSO.format(cat=cat, slug=slug), attendre_texte=r"Vendre\s*HT")
+                r = S.parse_fidso_produit(texte)
+                if "vendre_ht" in r:
+                    fo[nom] = r
+                    continue
+            except Exception:  # noqa: BLE001
+                pass
+            rate.append(nom)
+        data["fidso_or"] = fo
+        etat("fidso_or", len(fo) > 0, f"{len(fo)}/{len(FIDSO_OR)} fiches lues" + (" · non lues : " + ", ".join(rate))[:150] if rate else f"{len(fo)}/{len(FIDSO_OR)} fiches lues")
     return data, etats
 
 
@@ -411,27 +457,42 @@ def main():
                  "14K": (sp["or_g"], 0.585, 0.629), "9K": (sp["or_g"], 0.375, 0.609), "AG 925": (sp["ag_g"], 0.925, 0.61)}
         fb = {k: round(c * t * k2, 2) for k, (c, t, k2) in regle.items()}
         calcule = True
-    go = data.get("godot_or") or {}
+    go, fo = data.get("godot_or") or {}, data.get("fidso_or") or {}
+
+    def godot_or(n):
+        want = S.norm(GODOT_OR[n]) if n in GODOT_OR else None
+        return (go.get(want) or next((v for k, v in go.items() if k.startswith(want + " ")), None)) if want else None
+
     comp_or = []
     for row in out["or_rachat"]["rows"]:
         n = row["name"]
-        want = S.norm(GODOT_OR[n]) if n in GODOT_OR else None
-        g = (go.get(want) or next((v for k, v in go.items() if k.startswith(want + " ")), None)) if want else None
-        if g:
-            comp_or.append({"name": n, "lpdo": [t["net"] if t else None for t in row["tiers"]],
-                            "godot_vente": g["vente"], "godot_achat": g["achat"]})
-    def comp_vente(cle, mapping, base):
+        g, f = godot_or(n), fo.get(n)
+        if not (g or f):
+            continue
+        item = {"name": n, "lpdo": [t["net"] if t else None for t in row["tiers"]],
+                "godot_vente": g["vente"] if g else None, "godot_achat": g["achat"] if g else None}
+        if f:
+            item["fidso_vendre_ht"] = f["vendre_ht"]
+            item["fidso_net"] = round(f["vendre_ht"] * (1 - tmp), 2)
+        comp_or.append(item)
+
+    def comp_vente(cle, trouve_godot, base_fidso):
         res_ = []
         for row in out[cle]["rows"]:
             n = row["name"]
-            g = base.get(S.norm(mapping[n])) if n in mapping else None
-            if g:
-                res_.append({"name": n, "lpdo": [t["prix"] if t else None for t in row["tiers"]], "godot_achat": g["achat"]})
+            g, f = trouve_godot(n), base_fidso.get(n)
+            fa = f.get("acheter_ttc") if f else None
+            if g or fa:
+                res_.append({"name": n, "lpdo": [t["prix"] if t else None for t in row["tiers"]],
+                             "godot_achat": g["achat"] if g else None, "fidso_acheter_ttc": fa})
         return res_
+
+    def godot_ag(n):
+        return ga.get(S.norm(GODOT[n])) if n in GODOT else None
 
     out["concurrents"] = {
         "argent": comp, "or": comp_or,
-        "argent_vente": comp_vente("argent_vente", GODOT, ga), "or_vente": comp_vente("or_vente", GODOT_OR, go),
+        "argent_vente": comp_vente("argent_vente", godot_ag, fid), "or_vente": comp_vente("or_vente", godot_or, fo),
         "bijoux": {"godot": data.get("godot_bijoux"),
                    "fidso": fb or None, "fidso_calcule": calcule,
                    "fidso_date": manual.get("fidso_bijoux_date")},
