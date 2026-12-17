@@ -375,12 +375,13 @@
       return '<tr><td>' + esc(c.name) + '</td><td><b>' + eur(l) + '</b></td><td>' + eur(c.godot_vente) + '</td><td>' + eur(gn) + '</td><td>' + badge(ecartPct(l, gn)) + '</td>' +
         (avecFid ? '<td>' + eur(c.fidso_net) + '</td><td>' + badge(ecartPct(l, c.fidso_net)) + '</td>' : "") +
         (avecBx ? '<td>' + eur(bn) + '</td><td>' + badge(ecartPct(l, bn)) + '</td>' : "") + '</tr>'; }).join("");
-    const vente = (liste, idx, avecBx) => (liste || []).map(c => { const l = c.lpdo[idx], ba = c.godot_achat == null ? null : c.godot_achat * (1 + bp / 100);
+    const vente = (liste, idx, avecBx, avecFid) => (liste || []).map(c => { const l = c.lpdo[idx], ba = c.godot_achat == null ? null : c.godot_achat * (1 + bp / 100);
       return '<tr><td>' + esc(c.name) + '</td><td><b>' + eur(l) + '</b></td><td>' + eur(c.godot_achat) + '</td><td>' + badgeV(ecartPct(l, c.godot_achat)) + '</td>' +
+        (avecFid ? '<td>' + eur(c.fidso_acheter_ttc) + '</td><td>' + badgeV(ecartPct(l, c.fidso_acheter_ttc)) + '</td>' : "") +
         (avecBx ? '<td>' + eur(ba) + '</td><td>' + badgeV(ecartPct(l, ba)) + '</td>' : "") + '</tr>'; }).join("");
     const fAg = l => (l || []).filter(c => S.catAg[catAg(c.name)]), fOr = l => (l || []).filter(c => S.catOr[catOr(c.name)]);
-    const rowsAg = rachat(fAg(C.argent), S.cmpTier, true), rowsOr = rachat(fOr(C.or), S.cmpOr, false, avB);
-    const rowsAgV = vente(fAg(C.argent_vente), S.cmpTierV), rowsOrV = vente(fOr(C.or_vente), S.cmpOrV, avB);
+    const rowsAg = rachat(fAg(C.argent), S.cmpTier, true), rowsOr = rachat(fOr(C.or), S.cmpOr, true, avB);
+    const rowsAgV = vente(fAg(C.argent_vente), S.cmpTierV, false, true), rowsOrV = vente(fOr(C.or_vente), S.cmpOrV, avB, true);
     const bij = ["24K", "22K", "18K", "14K", "9K"].map(k => {
       const b = B.lignes.find(x => x.label === k && !x.blanc_rose);
       const g = god && god[k], f = fid && fid[k];
@@ -396,13 +397,13 @@
       (rowsAg || vide(7, "Aucune donnée concurrent disponible.")) + '</tbody></table></div>' +
       '<p class="aide">Godot.fr affiche ses prix hors TMP : on retire ' + nb(tmp * 100, 1) + ' % pour comparer au net client LPDO. Fidso Arcachon : « Vendre HT » × (1 − ' + nb(tmp * 100, 1) + ' % de TMP).</p>' +
       '<h3>Rachat pièces et lingots or</h3>' + selTranche("co", D.or_rachat.tiers, S.cmpOr) +
-      hd("net", '<th>Godot.fr « Vous vendez » (HT)</th><th>Godot net (− TMP ' + nb(tmp * 100, 1) + ' %)</th><th>Écart</th>' + (avB ? '<th>Godot Bordeaux en agence (− ' + nb(bp, 1) + ' %, net après TMP)</th><th>Écart</th>' : "")) +
-      (rowsOr || vide(avB ? 7 : 5, "Aucune donnée Godot pour l\'or (voir l\'état des sources sur l\'accueil).")) + '</tbody></table></div>' +
+      hd("net", '<th>Godot.fr « Vous vendez » (HT)</th><th>Godot net (− TMP ' + nb(tmp * 100, 1) + ' %)</th><th>Écart</th><th>Fidso net (HT − TMP)</th><th>Écart</th>' + (avB ? '<th>Godot Bordeaux en agence (− ' + nb(bp, 1) + ' %, net après TMP)</th><th>Écart</th>' : "")) +
+      (rowsOr || vide(avB ? 9 : 7, "Aucune donnée concurrent pour l\'or (voir l\'état des sources sur l\'accueil).")) + '</tbody></table></div>' +
       '<h3>Vente pièces et lingots argent</h3>' + selTranche("cta", D.argent_vente.tiers, S.cmpTierV) +
-      hd("vente", '<th>Godot.fr « Vous achetez »</th><th>Écart</th>') + (rowsAgV || vide(4, "Aucune donnée Godot.")) + '</tbody></table></div>' +
+      hd("vente", '<th>Godot.fr « Vous achetez »</th><th>Écart</th><th>Fidso « Acheter TTC »</th><th>Écart</th>') + (rowsAgV || vide(6, "Aucune donnée concurrent.")) + '</tbody></table></div>' +
       '<h3>Vente pièces et lingots or</h3>' + selTranche("coa", D.or_vente.tiers, S.cmpOrV) +
-      hd("vente", '<th>Godot.fr « Vous achetez »</th><th>Écart</th>' + (avB ? '<th>Godot Bordeaux en agence (+ ' + nb(bp, 1) + ' %)</th><th>Écart</th>' : "")) + (rowsOrV || vide(avB ? 6 : 4, "Aucune donnée Godot.")) + '</tbody></table></div>' +
-      '<p class="aide">Vente : prix auquel le client achète chez Godot.fr (« Vous achetez ») comparé à notre prix de vente de la tranche choisie.</p>' +
+      hd("vente", '<th>Godot.fr « Vous achetez »</th><th>Écart</th><th>Fidso « Acheter TTC »</th><th>Écart</th>' + (avB ? '<th>Godot Bordeaux en agence (+ ' + nb(bp, 1) + ' %)</th><th>Écart</th>' : "")) + (rowsOrV || vide(avB ? 8 : 6, "Aucune donnée concurrent.")) + '</tbody></table></div>' +
+      '<p class="aide">Vente : prix auquel le client achète chez Godot.fr (« Vous achetez ») et chez Fidso Arcachon (« Acheter TTC ») comparé à notre prix de vente de la tranche choisie. Rachat or Fidso Arcachon : « Vendre HT » × (1 − ' + nb(tmp * 100, 1) + ' % de TMP).</p>' +
       '<h3>Rachat bijoux or (au gramme)</h3><div class="carte large"><table><thead><tr><th>Titre</th><th>LPDO net/g</th><th>Godot.fr /g</th><th>Écart</th><th>Notre marge si on s\'aligne</th><th>Godot Bordeaux /g</th><th>Écart</th><th>Notre marge si on s\'aligne</th><th>Fidso /g</th><th>Écart</th><th>Notre marge si on s\'aligne</th></tr></thead><tbody>' + bij + '</tbody></table></div>' +
       '<p class="aide">Godot.fr : prix de l\'estimateur du site godot.fr (kit postal, minimum 100 €). Fidso : ' +
       (fid && C.bijoux.fidso_calcule ? "calculé d'après le relevé du 20/11/2026 (spot × titre × coefficient : 76 % pour 24K/22K/18K, 62,9 % pour 14K, 60,9 % pour 9K, 61 % pour l'argent), à confirmer avec un 2e relevé" : fid ? "saisi à la main" + (C.bijoux.fidso_date ? " le " + esc(C.bijoux.fidso_date) : "") + " dans data/manual.json." : "pas encore saisi (voir data/manual.json).") +
